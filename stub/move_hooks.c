@@ -222,14 +222,22 @@ static void fill_move_sample_locked(int slot, uint64_t min_timestamp_us, SceMove
     if (pbtns & (SCE_PAD_BUTTON_LEFT | SCE_PAD_BUTTON_RIGHT | SCE_PAD_BUTTON_UP | SCE_PAD_BUTTON_DOWN)) {
         btns |= SCE_MOVE_BUTTON_T;
         trig = 255;
+        /*
+            PS Move frame: +X right, +Y up, +Z out of face buttons.
+            Tilting the controller to the LEFT raises the measured X
+            gravity component (+sin(tilt)) and rolls CCW around +Z; tilting
+            RIGHT gives -X and -Z rotation.  Keeping these signs physically
+            consistent fixes the web-UI D-pad Left/Right inversion: the game
+            reads the accelerometer/gyro tilt, not just the pad bits.
+        */
         if (pbtns & SCE_PAD_BUTTON_LEFT) {
-            out->accel_bits[0] = IEEE754_NEG_HALF_BITS;
+            out->accel_bits[0] = IEEE754_HALF_BITS;
             out->accel_bits[1] = IEEE754_HALF_BITS;
             out->accel_bits[2] = IEEE754_ZERO_BITS;
             out->gyro_bits[2]  = IEEE754_GYRO_POS_BITS;
             out->gyro_bits[1]  = IEEE754_GYRO_NEG_BITS;
         } else if (pbtns & SCE_PAD_BUTTON_RIGHT) {
-            out->accel_bits[0] = IEEE754_HALF_BITS;
+            out->accel_bits[0] = IEEE754_NEG_HALF_BITS;
             out->accel_bits[1] = IEEE754_HALF_BITS;
             out->accel_bits[2] = IEEE754_ZERO_BITS;
             out->gyro_bits[2]  = IEEE754_GYRO_NEG_BITS;

@@ -125,7 +125,7 @@ $(BUILD)/test_support: tests/test_support.c src/config.c src/versions.c $(wildca
 	@mkdir -p $(BUILD)
 	$(HOST_CC) -Wall -Wextra -Werror $(COMMON_INC) -Isrc -o $@ tests/test_support.c src/config.c src/versions.c
 
-$(BUILD)/test_net: tests/test_net.c src/net.c src/protocol.c $(BUILD)/host/libbearssl.a $(BUILD)/tls_cert.h $(wildcard include/*.h src/*.h)
+$(BUILD)/test_net: tests/test_net.c tests/ws_probe.py src/net.c src/protocol.c $(BUILD)/host/libbearssl.a $(BUILD)/tls_cert.h $(wildcard include/*.h src/*.h)
 	@mkdir -p $(BUILD)
 	$(HOST_CC) -Wall -Wextra -Werror $(COMMON_INC) $(TLS_INC) -Isrc -o $@ tests/test_net.c src/net.c src/protocol.c \
 		$(BUILD)/host/libbearssl.a -lm -lpthread

@@ -28,4 +28,7 @@ void net_stop(void);
 */
 bool net_snapshot_controllers(stub_controller_state_t out[SCE_MOVE_MAX_PLAYERS], uint64_t *out_total_packets);
 
+/* Publishes the sphere LED and vibration values the game wrote into the stub header. */
+void net_set_game_feedback(const stub_controller_state_t fb[SCE_MOVE_MAX_PLAYERS]);
+
 #endif

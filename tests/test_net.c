@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "net.h"
@@ -18,11 +19,55 @@ void log_write(const char *fmt, ...) { (void)fmt; }
 
 #define HTTP  "http://127.0.0.1:18080"
 #define HTTPS "https://127.0.0.1:18443"
+#define WS    "ws://127.0.0.1:18080/ws"
+#define WSS   "wss://127.0.0.1:18443/ws"
+#define PROBE "python3 tests/ws_probe.py"
 
 static bool connected(int player) {
     stub_controller_state_t st[SCE_MOVE_MAX_PLAYERS];
     net_snapshot_controllers(st, NULL);
     return st[player].connected != 0;
+}
+
+static bool wait_pad(int player, uint32_t want_pad) {
+    for (int i = 0; i < 100; i++) {
+        stub_controller_state_t st[SCE_MOVE_MAX_PLAYERS];
+        net_snapshot_controllers(st, NULL);
+        if (st[player].connected && (st[player].pad_buttons & 0xFFFFu) == want_pad)
+            return true;
+        usleep(20000);
+    }
+    return false;
+}
+
+/* Connects a probe in the background, then publishes rumble while it is listening. */
+static int feedback_broadcast(int player, uint32_t pad, int value) {
+    char pb[8], pp[8], pv[8];
+    snprintf(pb, sizeof(pb), "%d", player);
+    snprintf(pp, sizeof(pp), "%u", pad);
+    snprintf(pv, sizeof(pv), "%d", value);
+    pid_t pid = fork();
+    if (pid == 0) {
+        execlp("python3", "python3", "tests/ws_probe.py", WSS, "--player", pb, "--pad", pp,
+               "--expect-feedback", pv, (char *)NULL);
+        _exit(127);
+    }
+    if (pid < 0)
+        return -1;
+    usleep(300000);
+    stub_controller_state_t fb[SCE_MOVE_MAX_PLAYERS];
+    memset(fb, 0, sizeof(fb));
+    fb[player].vibration = (uint8_t)value;
+    fb[player].led_r = 12;
+    fb[player].led_g = 34;
+    fb[player].led_b = 56;
+    net_set_game_feedback(fb);
+    int status = 0;
+    if (waitpid(pid, &status, 0) != pid)
+        return -1;
+    memset(fb, 0, sizeof(fb));
+    net_set_game_feedback(fb);
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
 int main(void) {
@@ -58,6 +103,26 @@ int main(void) {
     assert(system("curl -sf -m 5 " HTTP "/ | grep -q 'applyLang();'") == 0);
     assert(system("curl -sf -m 5 '" HTTP "/api/m?p=2' | grep -qx ok") == 0);
     assert(connected(2));
+
+    /* WebSocket over plain HTTP: binary JDM1 input carries D-pad LEFT unchanged. */
+    assert(system(PROBE " " WS " --player 2 --pad 128 --mode binary") == 0);
+    assert(wait_pad(2, SCE_PAD_BUTTON_LEFT));
+
+    /* WebSocket over HTTPS: JSON text input carries D-pad RIGHT unchanged. */
+    assert(system(PROBE " " WSS " --player 3 --pad 32 --mode text") == 0);
+    assert(wait_pad(3, SCE_PAD_BUTTON_RIGHT));
+
+    /* In-game rumble feedback is pushed to an already connected WSS client. */
+    assert(feedback_broadcast(1, SCE_PAD_BUTTON_LEFT, 200) == 0);
+
+    /* Initial feedback snapshot is sent right when a new WSS client connects. */
+    stub_controller_state_t fb[SCE_MOVE_MAX_PLAYERS];
+    memset(fb, 0, sizeof(fb));
+    fb[0].vibration = 173;
+    net_set_game_feedback(fb);
+    assert(system(PROBE " " WSS " --player 0 --pad 128 --expect-feedback 173") == 0);
+    memset(fb, 0, sizeof(fb));
+    net_set_game_feedback(fb);
 
     net_stop();
     printf("test_net: ok\n");

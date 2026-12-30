@@ -63,12 +63,18 @@ All PS4 editions of Just Dance (`Just Dance 2014` through `Just Dance 2022`) inc
 
 1. Open `https://PS5_IP:8443` in your phone's browser. The certificate is self-signed, so accept the browser warning once (Safari: *Show Details*, then *visit this website*. Chrome: *Advanced*, then *Proceed*).
 2. Use the top-right **PT-BR / EN** button to switch the UI language at any time.
-3. Select **Player 1..4** and tap **ENABLE SENSORS**. On iPhone, Safari asks for access to motion data: tap **Allow**. The badge turns to **IMU Active (60Hz)** and the X / Y / Z readout follows the phone.
+3. Select **Player 1..4** and tap **ENABLE SENSORS**. On iPhone, Safari asks for access to motion data: tap **Allow**. The badge turns to **IMU Active** and the X / Y / Z readout follows the phone.
 4. On the Just Dance controller selection screen, choose **PS Move**, not the smartphone app option (that one only looks for Ubisoft's Just Dance Controller app). Then tap **HOLD: MOVE + TRIGGER (T)** on the page to join.
 
 **Why HTTPS**: mobile browsers only expose `DeviceMotionEvent` on secure pages.
 - **iPhone (Safari)** has no way around this, so it needs `https://PS5_IP:8443`.
 - **Android (Chrome)** works over HTTPS too. The plain `http://PS5_IP:8080` page also works after you open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://PS5_IP:8080`, set it to **Enabled**, and relaunch Chrome.
+
+**Low-latency link, sound and haptics**:
+- The page streams 60 Hz binary `JDM1` packets over a **WebSocket** at `/ws` (`wss://` on HTTPS), and falls back to the `/api/m` HTTP query if the WebSocket cannot connect. The link dot in the header turns green when the WebSocket is active.
+- A synthesized controller sound plays on button/D-pad presses and a join chime plays when the IMU becomes active; the note button toggles sound/haptics.
+- In-game `sceMoveSetVibration` / sphere LED values are read back from the in-game stub and pushed over the WebSocket as rumble feedback. On **Android Chrome** the page uses `navigator.vibrate`; **iOS Safari has no Vibration API or Taptic Engine access from web pages**, so iPhone gets a low-frequency audio thump plus a card glow matching the game's rumble intensity. Real Taptic feedback on iPhone would require a native app.
+- The accelerometer keeps the true 1 G gravity vector for accurate tilt (the sensitivity slider only boosts dynamic acceleration and gyro); the D-pad Left/Right tilt signs match the physical PS Move axes.
 
 ---
 
@@ -77,11 +83,11 @@ All PS4 editions of Just Dance (`Just Dance 2014` through `Just Dance 2022`) inc
 ```sh
 export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk   # or automatically uses ../.deps/sdk/ps5-payload-sdk
 make        # builds build/stub.bin and PS5JustDance.elf
-make test   # runs host unit tests (protocols, freestanding stub, config/SFO parser, HTTP/HTTPS listeners)
+make test   # runs host unit tests (protocols, freestanding stub, config/SFO parser, HTTP/HTTPS/WebSocket listeners)
 make clean
 ```
 
-The first build also needs `openssl` and `xxd`: it generates a self-signed ECDSA P-256 certificate into `tls/` and embeds it in the ELF. Delete `tls/` to get a new one. TLS comes from the vendored BearSSL 0.6 in `third_party/bearssl` (MIT).
+The first build also needs `openssl` and `xxd`: it generates a self-signed ECDSA P-256 certificate into `tls/` and embeds it in the ELF. Delete `tls/` to get a new one. TLS comes from the vendored BearSSL 0.6 in `third_party/bearssl` (MIT). `make test` also uses `curl` and `python3` for the network tests (`tests/ws_probe.py` is a stdlib-only raw WebSocket probe).
 
 ## License
 

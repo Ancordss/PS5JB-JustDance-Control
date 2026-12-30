@@ -619,6 +619,13 @@ int inject_write_controllers(const injection_t *inj, const stub_controller_state
     return proc_write(inj->pid, addr, controllers, sizeof(stub_controller_state_t) * SCE_MOVE_MAX_PLAYERS);
 }
 
+int inject_read_controllers(const injection_t *inj, stub_controller_state_t out[SCE_MOVE_MAX_PLAYERS]) {
+    if (inj == NULL || !inj->active || inj->stub_base == 0)
+        return -1;
+    intptr_t addr = inj->stub_base + (intptr_t)STUB_HEADER_OFFSET_OF(controllers);
+    return proc_read(inj->pid, addr, out, sizeof(stub_controller_state_t) * SCE_MOVE_MAX_PLAYERS);
+}
+
 static bool stub_blob_valid(const stub_header_t *hdr, size_t blob_size) {
     return blob_size >= sizeof(*hdr) && hdr->magic == STUB_MAGIC && hdr->abi_version == STUB_ABI_VERSION &&
            hdr->image_end >= blob_size && hdr->image_end <= STUB_MAX_IMAGE_SIZE;

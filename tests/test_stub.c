@@ -209,6 +209,27 @@ static void check_virtual_move_flow(void) {
     CHECK_EQ(state[0].timestamp > prev_ts, 1, "timestamp strictly increases");
     CHECK_EQ(state[3].counter, 5, "sample counter increments across batch");
 
+    /*
+        Regression: the web UI D-pad Left used to navigate Right (and vice
+        versa) in-game because the synthetic PS Move tilt had X inverted.
+        Physical PS Move frame: tilt LEFT raises +X gravity and rolls +Z.
+    */
+    hdr->controllers[0].pad_buttons = SCE_PAD_BUTTON_LEFT;
+    CHECK_EQ(h_read_latest(h0, &state[0]), SCE_MOVE_OK, "read latest with D-pad LEFT");
+    CHECK_EQ(state[0].accel_bits[0], IEEE754_HALF_BITS, "LEFT tilt accel X +0.707");
+    CHECK_EQ(state[0].accel_bits[1], IEEE754_HALF_BITS, "LEFT tilt accel Y +0.707");
+    CHECK_EQ(state[0].gyro_bits[2], IEEE754_GYRO_POS_BITS, "LEFT tilt gyro Z +4");
+    CHECK_EQ(state[0].pad.digital_buttons & SCE_MOVE_BUTTON_T, SCE_MOVE_BUTTON_T, "LEFT holds T");
+    CHECK_EQ(state[0].ext.analog_left_x, 0x00, "LEFT navigation stick left");
+
+    hdr->controllers[0].pad_buttons = SCE_PAD_BUTTON_RIGHT;
+    CHECK_EQ(h_read_latest(h0, &state[0]), SCE_MOVE_OK, "read latest with D-pad RIGHT");
+    CHECK_EQ(state[0].accel_bits[0], IEEE754_NEG_HALF_BITS, "RIGHT tilt accel X -0.707");
+    CHECK_EQ(state[0].accel_bits[1], IEEE754_HALF_BITS, "RIGHT tilt accel Y +0.707");
+    CHECK_EQ(state[0].gyro_bits[2], IEEE754_GYRO_NEG_BITS, "RIGHT tilt gyro Z -4");
+    CHECK_EQ(state[0].ext.analog_left_x, 0xFF, "RIGHT navigation stick right");
+    hdr->controllers[0].pad_buttons = 0;
+
     /* UI Navigation via scePadReadState hook */
     hdr->controllers[0].pad_buttons = SCE_PAD_BUTTON_UP | SCE_PAD_BUTTON_L1;
     ScePadDataPrefix pad_data;

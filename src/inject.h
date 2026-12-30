@@ -55,6 +55,9 @@ int inject_read_stats(const injection_t *inj, stub_header_t *out);
 /* Writes the 4 virtual PS Move controller states into the stub inside `inj->pid`. */
 int inject_write_controllers(const injection_t *inj, const stub_controller_state_t controllers[SCE_MOVE_MAX_PLAYERS]);
 
+/* Reads the 4 virtual PS Move controller states back from the stub (sphere LED and vibration feedback). */
+int inject_read_controllers(const injection_t *inj, stub_controller_state_t out[SCE_MOVE_MAX_PLAYERS]);
+
 /* Reads the 9-character title ID (e.g. "CUSA27802") of `pid`. */
 int inject_get_title_id(pid_t pid, char out[16]);
 

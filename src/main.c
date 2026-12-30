@@ -426,16 +426,46 @@ int main(void) {
         control_poll(control_fd);
 
         bool any_active_game = false;
+        bool feedback_read = false;
         bool need_push = net_snapshot_controllers(controllers, &net_packets);
 
         for (int i = 0; i < MAX_TARGETS; i++) {
             tracked_game_t *g = &g_games[i];
-            if (g->used && g->inj.active) {
-                any_active_game = true;
-                if (need_push)
-                    (void)inject_write_controllers(&g->inj, controllers);
-                flush_trace(g);
+            if (!g->used || !g->inj.active)
+                continue;
+            any_active_game = true;
+
+            /*
+                The game writes sphere LED + vibration into the stub header.
+                Read them back before overwriting controllers[] (and before
+                net_snapshot wipes the local copies on the next iteration) so
+                in-game rumble reaches the phones.  The first active game wins;
+                only one Just Dance title runs at a time in practice.
+            */
+            if (!feedback_read) {
+                stub_controller_state_t fb[SCE_MOVE_MAX_PLAYERS];
+                if (inject_read_controllers(&g->inj, fb) == 0) {
+                    for (int p = 0; p < SCE_MOVE_MAX_PLAYERS; p++) {
+                        if (!controllers[p].connected) {
+                            fb[p].led_r = 0;
+                            fb[p].led_g = 0;
+                            fb[p].led_b = 0;
+                            fb[p].vibration = 0;
+                            continue;
+                        }
+                        controllers[p].led_r = fb[p].led_r;
+                        controllers[p].led_g = fb[p].led_g;
+                        controllers[p].led_b = fb[p].led_b;
+                        controllers[p].vibration = fb[p].vibration;
+                    }
+                    net_set_game_feedback(fb);
+                    feedback_read = true;
+                }
             }
+
+            if (need_push)
+                (void)inject_write_controllers(&g->inj, controllers);
+            flush_trace(g);
         }
 
         if (now_ms() - last_scan_ms >= scan_interval_ms) {
