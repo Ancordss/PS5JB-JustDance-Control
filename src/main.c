@@ -291,7 +291,7 @@ static void try_inject(tracked_game_t *g, const config_t *cfg) {
     inject_result_t r = inject_stub(g->pid, cfg->stub_flags, &g->inj);
     switch (r) {
         case INJECT_OK:
-            notify(cfg, "PS5JustDance: Joy-Con / Phone Move support active!");
+            notify(cfg, "PS5JUSTD-Reloaded: Joy-Con / Phone Move support active!");
             g->trace_budget = cfg->trace_log ? TRACE_BUDGET : 0;
             if (cfg->crash_catch && crash_watch_start(g->pid, g->inj.stub_base, g->inj.stub_size) == 0)
                 g->watching = true;
@@ -299,7 +299,7 @@ static void try_inject(tracked_game_t *g, const config_t *cfg) {
         case INJECT_NOT_READY:
             if (++g->not_ready >= MAX_NOT_READY) {
                 g->gave_up = true;
-                notify(cfg, "PS5JustDance: game never loaded libSceMove, giving up");
+                notify(cfg, "PS5JUSTD-Reloaded: game never loaded libSceMove, giving up");
             } else if (g->not_ready == 1 || g->not_ready % 40 == 0) {
                 LOG("pid %d: waiting for the game to load libSceMove (%d)", g->pid, g->not_ready);
             }
@@ -308,7 +308,7 @@ static void try_inject(tracked_game_t *g, const config_t *cfg) {
         case INJECT_FAILED:
             if (++g->hard_failures >= MAX_HARD_FAILURES) {
                 g->gave_up = true;
-                notify(cfg, "PS5JustDance: could not hook game (see log.txt)");
+                notify(cfg, "PS5JUSTD-Reloaded: could not hook game (see log.txt)");
             } else if (g->hard_failures == 1 || g->hard_failures % 10 == 0) {
                 LOG("pid %d: injection %s (attempt %d), will retry", g->pid,
                     r == INJECT_UNSUPPORTED ? "not possible yet" : "failed", g->hard_failures);
@@ -414,7 +414,7 @@ int main(void) {
         LOG("warning: could not start network receiver thread");
 
     char start_msg[160];
-    snprintf(start_msg, sizeof(start_msg), "PS5JustDance loaded (UDP:%d / Web:%d)", cfg.udp_port, cfg.web_port);
+    snprintf(start_msg, sizeof(start_msg), "PS5JUSTD-Reloaded loaded (UDP:%d / Web:%d)", cfg.udp_port, cfg.web_port);
     notify(&cfg, start_msg);
 
     long last_scan_ms = -1000000;

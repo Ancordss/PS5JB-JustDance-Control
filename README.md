@@ -1,6 +1,8 @@
-# PS5JustDance
+# PS5JUSTD-Reloaded
 
 Play **Just Dance** (2014 to 2022, PS4 versions running on PS5) on a **jailbroken PS5** using **Nintendo Switch Joy-Cons** or **any Smartphone**, without needing Ubisoft servers, PSN, or a PlayStation Camera.
+
+> Branding: **PS5JUSTD-Reloaded**. The built ELF (`PS5JustDance.elf`) and config path (`/data/PS5JustDance/config.ini`) keep their original names for drop-in compatibility.
 
 Built on the same freestanding stub injection architecture as `PS5Instrumentalizer`.
 
@@ -14,7 +16,7 @@ All PS4 editions of Just Dance (`Just Dance 2014` through `Just Dance 2022`) inc
 3. Emulates up to **4 PlayStation Move controllers** in real time from **3 simultaneous input sources**:
    - **Switch Joy-Con via Python Bridge (`tools/joycon_bridge.py`)**: reads 1 to 4 Joy-Cons (Left or Right) over Bluetooth HID, converts IMU axes to the PS Move coordinate frame, maps the analog stick to D-Pad navigation, and streams 36-byte `JDM1` UDP packets (port `9052`).
    - **Switch Joy-Con or Smartphone via BetterJoy / DSU (Cemuhook)**: natively compatible with the `DSUS`/`DSUC` v1001 protocol (Windows/Linux/Android/iOS).
-   - **Smartphone via Built-in Web UI (`https://PS5_IP:8443`, iPhone and Android)**: embedded HTTP + HTTPS server inside the PS5 payload featuring a trilingual (**ES / EN / PT-BR**) mobile controller UI with first-visit onboarding (pick Player 1..4, enable sensors), a Dancing Mode button that locks all controls while you dance, live accelerometer/rumble readouts and sensitivity under the controls, a settings sheet and step-by-step instructions.
+   - **Smartphone via Built-in Web UI (`https://PS5_IP:8443`, iPhone and Android)**: embedded HTTP + HTTPS server inside the PS5 payload featuring a trilingual (**ES / EN / PT-BR**) mobile controller UI with first-visit onboarding (pick Player 1..4, enable sensors), a phone-remote layout (pill row for L1 / MOVE + T / R1, big face-button pills, a large circular D-pad dial with OK in the centre, and SELECT / START / Dancing Mode pills), live accelerometer/rumble readouts and sensitivity under the controls, a settings sheet and step-by-step instructions.
 
 ---
 

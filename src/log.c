@@ -32,7 +32,7 @@ void log_init(void) {
     }
     FILE *f = fopen(LOG_PATH, "a");
     if (f != NULL) {
-        fputs("\n==== PS5JustDance started ====\n", f);
+        fputs("\n==== PS5JUSTD-Reloaded started ====\n", f);
         fclose(f);
     }
 }
