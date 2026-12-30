@@ -85,6 +85,19 @@ int main(void) {
 
     /* HTTPS serves the page, which is larger than one read and ends by closing. */
     assert(system("curl -skf -m 5 " HTTPS "/ | grep -q 'applyLang();'") == 0);
+    assert(system("curl -skf -m 5 " HTTPS "/ | python3 tests/ui_check.py") == 0);
+
+    /* PWA manifest and embedded icons are served over HTTPS. */
+    assert(system("curl -skf -m 5 -D - -o /dev/null " HTTPS "/manifest.webmanifest"
+                  " | grep -qi 'content-type: application/manifest+json'") == 0);
+    assert(system("curl -skf -m 5 " HTTPS "/manifest.webmanifest"
+                  " | grep -q '\"short_name\":\"PS5JUSTD\"'") == 0);
+    assert(system("curl -skf -m 5 -o /dev/null -w '%{http_code} %{content_type} %{size_download}' "
+                  HTTPS "/apple-touch-icon.png | grep -Eq '^200 image/png [1-9][0-9]+$'") == 0);
+    assert(system("curl -skf -m 5 -o /dev/null -w '%{http_code} %{content_type} %{size_download}' "
+                  HTTPS "/icon-192.png | grep -Eq '^200 image/png [1-9][0-9]+$'") == 0);
+    assert(system("curl -skf -m 5 -o /dev/null -w '%{http_code} %{content_type} %{size_download}' "
+                  HTTPS "/icon-512.png | grep -Eq '^200 image/png [1-9][0-9]+$'") == 0);
 
     /* Two motion requests share one TLS session: the second transfer makes 0 new connections. */
     assert(system("curl -skf -m 5 -w '%{num_connects}' '" HTTPS "/api/m?p=1&az=9.8' '" HTTPS "/api/m?p=1&btn=4'"
@@ -101,6 +114,11 @@ int main(void) {
 
     /* The plain HTTP listener still behaves as before. */
     assert(system("curl -sf -m 5 " HTTP "/ | grep -q 'applyLang();'") == 0);
+    assert(system("curl -sf -m 5 " HTTP "/ | python3 tests/ui_check.py") == 0);
+    assert(system("curl -sf -m 5 -D - -o /dev/null " HTTP "/manifest.webmanifest"
+                  " | grep -qi 'content-type: application/manifest+json'") == 0);
+    assert(system("curl -sf -m 5 -o /dev/null -w '%{http_code} %{content_type}' "
+                  HTTP "/apple-touch-icon.png | grep -qx '200 image/png'") == 0);
     assert(system("curl -sf -m 5 '" HTTP "/api/m?p=2' | grep -qx ok") == 0);
     assert(connected(2));
 

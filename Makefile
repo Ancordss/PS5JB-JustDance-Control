@@ -30,6 +30,7 @@ BEARSSL_CFLAGS := -O2 -I$(BEARSSL)/inc -I$(BEARSSL)/src
 # ---- self-signed HTTPS certificate: generated once, survives `make clean` ----
 TLS_KEY  := tls/key.der
 TLS_CERT := tls/cert.der
+ICONS_H  := $(BUILD)/icons.h
 TLS_INC  := -I$(BEARSSL)/inc -I$(BUILD)
 
 # ---- in-game stub (freestanding, position independent, PS4 ABI == SysV x86-64) ----
@@ -82,6 +83,13 @@ $(BUILD)/tls_cert.h: $(TLS_CERT) $(TLS_KEY)
 	@mkdir -p $(dir $@)
 	(xxd -i $(TLS_CERT) && xxd -i $(TLS_KEY)) > $@
 
+# ---- PWA icons (generated/committed in assets/, embedded into the payload) ----
+$(ICONS_H): assets/apple-touch-icon.png assets/icon-192.png assets/icon-512.png
+	@mkdir -p $(dir $@)
+	xxd -i -n app_icon_180 assets/apple-touch-icon.png > $@
+	xxd -i -n app_icon_192 assets/icon-192.png >> $@
+	xxd -i -n app_icon_512 assets/icon-512.png >> $@
+
 # ---- BearSSL ----
 $(BUILD)/bearssl/%.o: $(BEARSSL)/src/%.c
 	@mkdir -p $(dir $@)
@@ -98,7 +106,7 @@ $(BUILD)/host/libbearssl.a: $(BEARSSL_HOST_OBJS)
 	@ar rcs $@ $^
 
 # ---- payload ----
-$(BUILD)/src/%.o: src/%.c $(BUILD)/stub.bin $(BUILD)/tls_cert.h $(wildcard include/*.h src/*.h)
+$(BUILD)/src/%.o: src/%.c $(BUILD)/stub.bin $(BUILD)/tls_cert.h $(ICONS_H) $(wildcard include/*.h src/*.h)
 	@mkdir -p $(dir $@)
 	$(CC) $(PAYLOAD_CFLAGS) -c -o $@ $<
 
@@ -125,7 +133,7 @@ $(BUILD)/test_support: tests/test_support.c src/config.c src/versions.c $(wildca
 	@mkdir -p $(BUILD)
 	$(HOST_CC) -Wall -Wextra -Werror $(COMMON_INC) -Isrc -o $@ tests/test_support.c src/config.c src/versions.c
 
-$(BUILD)/test_net: tests/test_net.c tests/ws_probe.py src/net.c src/protocol.c $(BUILD)/host/libbearssl.a $(BUILD)/tls_cert.h $(wildcard include/*.h src/*.h)
+$(BUILD)/test_net: tests/test_net.c tests/ws_probe.py tests/ui_check.py src/net.c src/protocol.c $(BUILD)/host/libbearssl.a $(BUILD)/tls_cert.h $(ICONS_H) $(wildcard include/*.h src/*.h)
 	@mkdir -p $(BUILD)
 	$(HOST_CC) -Wall -Wextra -Werror $(COMMON_INC) $(TLS_INC) -Isrc -o $@ tests/test_net.c src/net.c src/protocol.c \
 		$(BUILD)/host/libbearssl.a -lm -lpthread

@@ -66,8 +66,9 @@ All PS4 editions of Just Dance (`Just Dance 2014` through `Just Dance 2022`) inc
 1. Open `https://PS5_IP:8443` in your phone's browser. The certificate is self-signed, so accept the browser warning once (Safari: *Show Details*, then *visit this website*. Chrome: *Advanced*, then *Proceed*).
 2. The first visit walks through two steps: choose **Player 1..4** and tap **ENABLE SENSORS** (on iPhone, Safari asks for motion access: tap **Allow**). After that the controller view opens directly from the saved preferences; a banner on top lets you re-enable sensors any time.
 3. On the Just Dance controller selection screen, choose **PS Move**, not the smartphone app option (that one only looks for Ubisoft's Just Dance Controller app). Then hold **HOLD: MOVE + TRIGGER (T)** on the page to join.
-4. During a song tap **DANCING MODE** to lock every control button (they dim and ignore touches) and avoid accidental presses; tap it again to unlock and keep dancing. Sensitivity and the live X / Y / Z + Rumble meters are below the controls.
-5. Tap the gear (**⚙**) for settings: language (**ES / EN / PT-BR**), player, sound and haptics switches, tutorial replay, and the **Instructions** sheet with the full step-by-step guide.
+4. During a song tap **DANCING MODE** to lock every control button and also the header (settings/help), sensor activation button and sensitivity slider; only the unlock button responds. Tap it again to unlock and keep dancing. Sensitivity and the live X / Y / Z + Rumble meters are below the controls.
+5. Tap the gear (**⚙**) for settings: language (**ES / EN / PT-BR**), player, **Calibration → Center** (takes the phone's current pose as the neutral upright position), sound and haptics switches, tutorial replay, and the **Instructions** sheet with the full step-by-step guide.
+6. On iPhone/Android use the browser menu **Add to Home Screen** to install **PS5JUSTD-Reloaded** as a standalone app (embedded manifest and icons served at `/manifest.webmanifest`, `/apple-touch-icon.png`, `/icon-192.png`, `/icon-512.png`).
 
 **Why HTTPS**: mobile browsers only expose `DeviceMotionEvent` on secure pages.
 - **iPhone (Safari)** has no way around this, so it needs `https://PS5_IP:8443`.
@@ -78,6 +79,7 @@ All PS4 editions of Just Dance (`Just Dance 2014` through `Just Dance 2022`) inc
 - A synthesized controller sound plays on button/D-pad presses and a join chime plays when the IMU becomes active; the settings sheet toggles sound and haptics separately.
 - In-game `sceMoveSetVibration` / sphere LED values are read back from the in-game stub and pushed over the WebSocket as rumble feedback. On **Android Chrome** the page uses `navigator.vibrate`; **iOS Safari has no Vibration API or Taptic Engine access from web pages**, so iPhone gets a low-frequency audio thump plus a card glow matching the game's rumble intensity. Real Taptic feedback on iPhone would require a native app.
 - The accelerometer keeps the true 1 G gravity vector for accurate tilt (the sensitivity slider only boosts dynamic acceleration and gyro); the D-pad Left/Right tilt signs match the physical PS Move axes.
+- **Calibration → Center** builds an orthonormal sensor frame from the current gravity vector and applies it to both accelerometer and gyro, so a comfortable angled grip reads as neutral 1 G on Y.
 
 ---
 
@@ -90,7 +92,7 @@ make test   # runs host unit tests (protocols, freestanding stub, config/SFO par
 make clean
 ```
 
-The first build also needs `openssl` and `xxd`: it generates a self-signed ECDSA P-256 certificate into `tls/` and embeds it in the ELF. Delete `tls/` to get a new one. TLS comes from the vendored BearSSL 0.6 in `third_party/bearssl` (MIT). `make test` also uses `curl` and `python3` for the network tests (`tests/ws_probe.py` is a stdlib-only raw WebSocket probe).
+The first build also needs `openssl` and `xxd`: it generates a self-signed ECDSA P-256 certificate into `tls/` and embeds it in the ELF. Delete `tls/` to get a new one. TLS comes from the vendored BearSSL 0.6 in `third_party/bearssl` (MIT). The Makefile also embeds the committed PWA icons from `assets/` into `build/icons.h`. `make test` also uses `curl` and `python3` for the network tests (`tests/ws_probe.py` is a stdlib-only raw WebSocket probe; `tests/ui_check.py` checks the embedded UI ids, D-pad mappings, lock rules, calibration hooks and PWA tags).
 
 ## License
 
