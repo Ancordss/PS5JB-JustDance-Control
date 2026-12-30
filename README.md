@@ -14,7 +14,7 @@ All PS4 editions of Just Dance (`Just Dance 2014` through `Just Dance 2022`) inc
 3. Emulates up to **4 PlayStation Move controllers** in real time from **3 simultaneous input sources**:
    - **Switch Joy-Con via Python Bridge (`tools/joycon_bridge.py`)**: reads 1 to 4 Joy-Cons (Left or Right) over Bluetooth HID, converts IMU axes to the PS Move coordinate frame, maps the analog stick to D-Pad navigation, and streams 36-byte `JDM1` UDP packets (port `9052`).
    - **Switch Joy-Con or Smartphone via BetterJoy / DSU (Cemuhook)**: natively compatible with the `DSUS`/`DSUC` v1001 protocol (Windows/Linux/Android/iOS).
-   - **Smartphone via Built-in Web UI (`https://PS5_IP:8443`, iPhone and Android)**: embedded HTTP + HTTPS server inside the PS5 payload featuring a bilingual (**EN / PT-BR**) mobile controller UI with live accelerometer readout, sensitivity control, dance simulation pad, and full D-Pad/PlayStation menu navigation buttons.
+   - **Smartphone via Built-in Web UI (`https://PS5_IP:8443`, iPhone and Android)**: embedded HTTP + HTTPS server inside the PS5 payload featuring a trilingual (**ES / EN / PT-BR**) mobile controller UI with first-visit onboarding (pick Player 1..4, enable sensors), a Dancing Mode button that locks all controls while you dance, live accelerometer/rumble readouts and sensitivity under the controls, a settings sheet and step-by-step instructions.
 
 ---
 
@@ -62,9 +62,10 @@ All PS4 editions of Just Dance (`Just Dance 2014` through `Just Dance 2022`) inc
 ### Option 3: Smartphone via Built-in Web UI (iPhone and Android)
 
 1. Open `https://PS5_IP:8443` in your phone's browser. The certificate is self-signed, so accept the browser warning once (Safari: *Show Details*, then *visit this website*. Chrome: *Advanced*, then *Proceed*).
-2. Use the top-right **PT-BR / EN** button to switch the UI language at any time.
-3. Select **Player 1..4** and tap **ENABLE SENSORS**. On iPhone, Safari asks for access to motion data: tap **Allow**. The badge turns to **IMU Active** and the X / Y / Z readout follows the phone.
-4. On the Just Dance controller selection screen, choose **PS Move**, not the smartphone app option (that one only looks for Ubisoft's Just Dance Controller app). Then tap **HOLD: MOVE + TRIGGER (T)** on the page to join.
+2. The first visit walks through two steps: choose **Player 1..4** and tap **ENABLE SENSORS** (on iPhone, Safari asks for motion access: tap **Allow**). After that the controller view opens directly from the saved preferences; a banner on top lets you re-enable sensors any time.
+3. On the Just Dance controller selection screen, choose **PS Move**, not the smartphone app option (that one only looks for Ubisoft's Just Dance Controller app). Then hold **HOLD: MOVE + TRIGGER (T)** on the page to join.
+4. During a song tap **DANCING MODE** to lock every control button (they dim and ignore touches) and avoid accidental presses; tap it again to unlock and keep dancing. Sensitivity and the live X / Y / Z + Rumble meters are below the controls.
+5. Tap the gear (**⚙**) for settings: language (**ES / EN / PT-BR**), player, sound and haptics switches, tutorial replay, and the **Instructions** sheet with the full step-by-step guide.
 
 **Why HTTPS**: mobile browsers only expose `DeviceMotionEvent` on secure pages.
 - **iPhone (Safari)** has no way around this, so it needs `https://PS5_IP:8443`.
@@ -72,7 +73,7 @@ All PS4 editions of Just Dance (`Just Dance 2014` through `Just Dance 2022`) inc
 
 **Low-latency link, sound and haptics**:
 - The page streams 60 Hz binary `JDM1` packets over a **WebSocket** at `/ws` (`wss://` on HTTPS), and falls back to the `/api/m` HTTP query if the WebSocket cannot connect. The link dot in the header turns green when the WebSocket is active.
-- A synthesized controller sound plays on button/D-pad presses and a join chime plays when the IMU becomes active; the note button toggles sound/haptics.
+- A synthesized controller sound plays on button/D-pad presses and a join chime plays when the IMU becomes active; the settings sheet toggles sound and haptics separately.
 - In-game `sceMoveSetVibration` / sphere LED values are read back from the in-game stub and pushed over the WebSocket as rumble feedback. On **Android Chrome** the page uses `navigator.vibrate`; **iOS Safari has no Vibration API or Taptic Engine access from web pages**, so iPhone gets a low-frequency audio thump plus a card glow matching the game's rumble intensity. Real Taptic feedback on iPhone would require a native app.
 - The accelerometer keeps the true 1 G gravity vector for accurate tilt (the sensitivity slider only boosts dynamic acceleration and gyro); the D-pad Left/Right tilt signs match the physical PS Move axes.
 
